@@ -10,6 +10,8 @@
 
 #include "astra_ui_core.h"
 
+void *astra_font = NULL;
+
 void astra_set_font(void *_font)
 {
   if (_font != astra_font) oled_set_font(_font);
@@ -413,6 +415,8 @@ bool astra_push_item_to_list(astra_list_item_t *_parent, astra_list_item_t *_chi
   if (_parent->child_num == 0) _child->y_list_item_trg = oled_get_str_height() + LIST_FONT_TOP_MARGIN - 1;
   else _child->y_list_item_trg = _parent->child_list_item[_parent->child_num - 1]->y_list_item_trg + LIST_ITEM_SPACING;
 
+  _child->parent = _parent;
+
   if (_parent->layer == 0 && _parent->child_num == 0)
   {
     astra_bind_item_to_selector(_child);  //初始化并绑定selector
@@ -420,12 +424,11 @@ bool astra_push_item_to_list(astra_list_item_t *_parent, astra_list_item_t *_chi
   }
 
   _parent->child_list_item[_parent->child_num++] = _child;
-  _child->parent = _parent;
 
   return true;
 }
 
-astra_camera_t astra_camera = {0, 0, 0, 0}; //在refresh加上camera的坐标
+astra_camera_t astra_camera = {0, 0, 0, 0, NULL}; //在refresh加上camera的坐标
 
 void astra_bind_selector_to_camera(astra_selector_t *_selector)
 {
@@ -433,7 +436,5 @@ void astra_bind_selector_to_camera(astra_selector_t *_selector)
 
   astra_camera.selector = _selector;  //坐标在refresh内部更新
 }
-
-
 
 

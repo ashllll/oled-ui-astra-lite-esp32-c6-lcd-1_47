@@ -9,7 +9,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-static void* astra_font;
+extern void *astra_font;
 extern void astra_set_font(void* _font);
 
 extern bool astra_exit_animation_finished;

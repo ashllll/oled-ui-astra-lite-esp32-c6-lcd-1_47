@@ -120,6 +120,7 @@ void oled_init()
   // _ssd1306_transmit_cmd(0xAF); /* display on */
 }
 
+#ifndef ASTRA_UI_ESP32C6_LCD_147
 void u8g2_init(u8g2_t *u8g2)
 {
   // u8g2_Setup_ssd1306_128x64_noname_f(u8g2,
@@ -133,6 +134,7 @@ void u8g2_init(u8g2_t *u8g2)
   // u8g2_SetFontDirection(u8g2, 0);
   // u8g2_SetFont(u8g2, u8g2_font_my_chinese);
 }
+#endif
 
 /* 此处自行编写oled及图形库初始化函数所需的函数 */
 

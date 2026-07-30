@@ -314,7 +314,6 @@ void astra_draw_list_item()
       }
     } else if (astra_selector.selected_item->parent->child_list_item[i]->type == button_item)
     {
-      astra_button_item_t *_button_item = astra_to_button_item(astra_selector.selected_item->parent->child_list_item[i]);
       if (_y_list_item + 7 > LIST_INFO_BAR_HEIGHT && _y_list_item + 1 < SCREEN_HEIGHT)
       {
         astra_draw_list_icon(astra_selector.selected_item->parent->child_list_item[i]->icon, _x_list_item, _y_list_item);

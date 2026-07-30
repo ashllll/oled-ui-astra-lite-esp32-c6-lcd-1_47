@@ -5,6 +5,9 @@
 #ifndef FUCKCLION_CORE_SRC_ASTRA_UI_LITE_DRAW_DRIVER_H_
 #define FUCKCLION_CORE_SRC_ASTRA_UI_LITE_DRAW_DRIVER_H_
 
+#ifdef ASTRA_UI_ESP32C6_LCD_147
+#include "../examples/esp32-c6-lcd-1.47-esp-idf/main/astra_esp32c6_lcd_driver.h"
+#else
 /* 此处自行添加头文件 */
 // #include "../u8g2/u8g2.h"
 // #include "main.h"
@@ -46,6 +49,7 @@
 #define oled_send_buffer() ____
 #define oled_send_area_buffer(x, y, w, h) ____
 /* 此处修改oled绘制函数 */
+#endif
 
 extern void astra_ui_driver_init();
 
