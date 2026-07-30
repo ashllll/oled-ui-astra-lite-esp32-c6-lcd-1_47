@@ -10,6 +10,8 @@ ESP-IDF example for the Waveshare ESP32-C6-LCD-1.47 board. Arduino is not used.
 - LCD control: CS GPIO14, DC GPIO15, RST GPIO21, BL GPIO22
 - Button: BOOT GPIO9
 - SD card CS: GPIO4, shared SPI bus, not used by this demo
+- Backlight: PWM on GPIO22, capped at 40% by the board adapter
+- Demo state: brightness, WiFi switch, and SD switch are persisted in NVS
 
 ## Controls
 
@@ -37,3 +39,5 @@ idf.py -B build-pio-idf55-toolchain -p /dev/cu.usbmodem11411201 flash monitor
 ```
 
 The Astra UI Lite core still renders its native 128x64 monochrome UI. The board adapter scales that framebuffer 2x and centers it on the 172x320 ST7789 panel.
+
+For remote checks without a camera, the firmware prints a status line and a 64x32 ASCII framebuffer mirror every 5 seconds on the serial monitor. The screen dump is wrapped by `ASTRA_SCREEN_BEGIN` and `ASTRA_SCREEN_END`.

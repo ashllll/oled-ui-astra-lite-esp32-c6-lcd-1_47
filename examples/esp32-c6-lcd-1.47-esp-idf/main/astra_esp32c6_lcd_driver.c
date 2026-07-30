@@ -1,6 +1,7 @@
 #include "astra_esp32c6_lcd_driver.h"
 
 #include <stdbool.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -320,9 +321,22 @@ void astra_oled_send_area_buffer(int16_t x, int16_t y, int16_t w, int16_t h)
   astra_oled_send_buffer();
 }
 
+void astra_oled_dump_ascii(void)
+{
+  puts("ASTRA_SCREEN_BEGIN 64x32");
+  for (int16_t y = 0; y < OLED_HEIGHT; y += 2) {
+    for (int16_t x = 0; x < OLED_WIDTH; x += 2) {
+      bool on = fb_get(x, y) || fb_get(x + 1, y) || fb_get(x, y + 1) || fb_get(x + 1, y + 1);
+      putchar(on ? '#' : '.');
+    }
+    putchar('\n');
+  }
+  puts("ASTRA_SCREEN_END");
+}
+
 void astra_esp32c6_lcd_set_backlight(uint8_t percent)
 {
-  if (percent > 100) percent = 100;
+  if (percent > ASTRA_ESP32C6_LCD_MAX_BACKLIGHT) percent = ASTRA_ESP32C6_LCD_MAX_BACKLIGHT;
   ESP_ERROR_CHECK(ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, (uint32_t)percent * 1023 / 100));
   ESP_ERROR_CHECK(ledc_update_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0));
 }

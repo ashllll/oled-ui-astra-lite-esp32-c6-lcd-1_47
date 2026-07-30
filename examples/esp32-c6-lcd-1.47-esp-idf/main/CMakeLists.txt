@@ -14,6 +14,7 @@ idf_component_register(
     REQUIRES
         driver
         esp_timer
+        nvs_flash
 )
 
 target_compile_definitions(${COMPONENT_LIB} PRIVATE ASTRA_UI_ESP32C6_LCD_147)

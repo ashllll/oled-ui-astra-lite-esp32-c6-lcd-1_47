@@ -8,6 +8,7 @@
 #define ASTRA_ESP32C6_LCD_WIDTH 172
 #define ASTRA_ESP32C6_LCD_HEIGHT 320
 #define ASTRA_ESP32C6_LCD_BUTTON_BOOT 9
+#define ASTRA_ESP32C6_LCD_MAX_BACKLIGHT 40
 
 #define u8g2_font_my_chinese ((void *)0)
 
@@ -66,3 +67,4 @@ void astra_oled_send_buffer(void);
 void astra_oled_send_area_buffer(int16_t x, int16_t y, int16_t w, int16_t h);
 void astra_ui_driver_init(void);
 void astra_esp32c6_lcd_set_backlight(uint8_t percent);
+void astra_oled_dump_ascii(void);
