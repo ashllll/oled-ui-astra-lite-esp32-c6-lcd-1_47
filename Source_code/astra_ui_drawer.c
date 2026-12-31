@@ -11,10 +11,11 @@
 
 void astra_exit_animation(float *_pos, float _posTrg, float _speed)
 {
+  (void)_speed;
   if (*_pos != _posTrg)
   {
     if (fabs(*_pos - _posTrg) <= 1.0f) *_pos = _posTrg;
-    else *_pos += (_posTrg - *_pos) / (100.0f - _speed) / 1.0f;
+    else *_pos += (_posTrg - *_pos) / 2.0f;
   }
 }
 
@@ -215,6 +216,26 @@ void astra_draw_pop_up()
 
 void astra_draw_list_appearance()
 {
+#ifdef ASTRA_UI_ESP32C6_LCD_147
+  oled_set_draw_color(1);
+  oled_draw_H_line(8, 20, OLED_WIDTH - 24);
+  oled_draw_H_line(8, 22, OLED_WIDTH - 40);
+
+  int16_t track_x = OLED_WIDTH - 8;
+  int16_t track_y = 34;
+  int16_t track_h = OLED_HEIGHT - 68;
+  oled_draw_V_line(track_x, track_y, track_h);
+  oled_draw_V_line(track_x + 2, track_y, track_h);
+
+  uint8_t child_num = astra_selector.selected_item->parent->child_num;
+  if (child_num == 0) return;
+  int16_t thumb_h = track_h / child_num;
+  if (thumb_h < 18) thumb_h = 18;
+  int16_t thumb_y = track_y + astra_selector.selected_index * ((track_h - thumb_h) / child_num);
+  oled_draw_box(track_x - 2, thumb_y, 6, thumb_h);
+  return;
+#endif
+
   oled_set_draw_color(1);
   //顶部状态栏
   oled_draw_H_line(0, 1, 66);
@@ -275,6 +296,58 @@ void astra_draw_list_appearance()
 //todo 视野外的部分将不会被渲染 但是现在坐标值小于屏幕范围的左值待定 并未缜密测试
 void astra_draw_list_item()
 {
+#ifdef ASTRA_UI_ESP32C6_LCD_147
+  for (unsigned char i = 0; i < astra_selector.selected_item->parent->child_num; i++)
+  {
+    astra_list_item_t *item = astra_selector.selected_item->parent->child_list_item[i];
+    int16_t x = astra_camera.x_camera + LIST_ITEM_LEFT_MARGIN;
+    int16_t y = item->y_list_item + astra_camera.y_camera - oled_get_str_height() / 2;
+    int16_t text_y = y + oled_get_str_height() / 2;
+
+    if (y + oled_get_str_height() < LIST_INFO_BAR_HEIGHT || y > SCREEN_HEIGHT) continue;
+
+    oled_set_draw_color(1);
+    astra_draw_list_icon(item->icon, x, y + 3);
+    astra_set_font(u8g2_font_my_chinese);
+    oled_draw_UTF8(x + 26, text_y, item->content);
+
+    if (item->type == switch_item)
+    {
+      astra_switch_item_t *switch_item = astra_to_switch_item(item);
+      if (switch_item->init_function && astra_refresh_list_value)
+        switch_item->init_function();
+
+      int16_t sx = OLED_WIDTH - 48;
+      int16_t sy = y + 4;
+      oled_draw_frame(sx, sy, 30, 16);
+      if (*switch_item->value)
+        oled_draw_box(sx + 17, sy + 3, 9, 10);
+      else
+        oled_draw_box(sx + 4, sy + 3, 9, 10);
+    }
+    else if (item->type == slider_item)
+    {
+      astra_slider_item_t *slider_item = astra_to_slider_item(item);
+      if (slider_item->init_function && astra_refresh_list_value)
+        slider_item->init_function();
+
+      char value_str[10] = {};
+      sprintf(value_str, "%d", *slider_item->value);
+      int16_t vx = OLED_WIDTH - LIST_ITEM_RIGHT_MARGIN - oled_get_str_width(value_str);
+      if (slider_item->is_confirmed)
+      {
+        oled_draw_R_box(vx - 4, y + 1, oled_get_str_width(value_str) + 8, oled_get_str_height() + 6, 2);
+        oled_set_draw_color(0);
+      }
+      oled_draw_str(vx, text_y, value_str);
+      oled_set_draw_color(1);
+    }
+  }
+
+  astra_refresh_list_value = false;
+  return;
+#endif
+
   //selector内包含的item的parent即是当前正在被绘制的页面
   for (unsigned char i = 0; i < astra_selector.selected_item->parent->child_num; i++)
   {
@@ -374,6 +447,51 @@ void astra_draw_list_item()
 }
 
 void astra_draw_list_icon(astra_list_item_icon_t icon, uint16_t x, uint16_t y){
+#ifdef ASTRA_UI_ESP32C6_LCD_147
+  switch(icon){
+    case (list_icon):
+      oled_draw_H_line(x + 2, y + 2, 12);
+      oled_draw_H_line(x + 2, y + 7, 12);
+      oled_draw_H_line(x + 2, y + 12, 12);
+      break;
+    case (switch_icon):
+      oled_draw_circle(x + 8, y + 8, 7);
+      oled_draw_V_line(x + 8, y + 4, 8);
+      break;
+    case (slider_icon):
+      oled_draw_V_line(x + 5, y + 2, 14);
+      oled_draw_V_line(x + 12, y + 2, 14);
+      oled_draw_box(x + 2, y + 5, 7, 5);
+      oled_draw_box(x + 9, y + 10, 7, 5);
+      break;
+    case (flag_icon):
+      oled_draw_V_line(x + 12, y + 2, 15);
+      oled_draw_box(x + 4, y + 3, 10, 7);
+      break;
+    case (power_icon):
+      oled_draw_circle(x + 8, y + 9, 7);
+      oled_draw_V_line(x + 8, y + 1, 8);
+      oled_set_draw_color(0);
+      oled_draw_pixel(x + 6, y + 2);
+      oled_draw_pixel(x + 10, y + 2);
+      oled_set_draw_color(1);
+      break;
+    case (plus_icon):
+      oled_draw_circle(x + 8, y + 8, 7);
+      oled_draw_H_line(x + 4, y + 8, 9);
+      oled_draw_V_line(x + 8, y + 4, 9);
+      break;
+    case (user_icon):
+      oled_draw_circle(x + 8, y + 6, 4);
+      oled_draw_frame(x + 3, y + 12, 11, 5);
+      break;
+    default:
+      oled_draw_frame(x + 3, y + 3, 12, 12);
+      break;
+  }
+  return;
+#endif
+
   switch(icon){
     case (list_icon):
         oled_draw_H_line(2 + x, y - 2, 4);
@@ -417,6 +535,17 @@ void astra_draw_list_icon(astra_list_item_icon_t icon, uint16_t x, uint16_t y){
 
 void astra_draw_selector()
 {
+#ifdef ASTRA_UI_ESP32C6_LCD_147
+  int16_t x = astra_camera.x_camera + LIST_ITEM_LEFT_MARGIN - 4;
+  int16_t y = astra_selector.y_selector + astra_camera.y_camera - 4;
+
+  oled_set_draw_color(2);
+  oled_draw_R_box(x, y, astra_selector.w_selector, astra_selector.h_selector, 3);
+  oled_set_draw_color(1);
+  oled_draw_frame(x, y, astra_selector.w_selector, astra_selector.h_selector);
+  return;
+#endif
+
   int16_t _x_selector = astra_camera.x_camera + LIST_ITEM_LEFT_MARGIN;
   int16_t _y_selector = astra_selector.y_selector + astra_camera.y_camera;
 

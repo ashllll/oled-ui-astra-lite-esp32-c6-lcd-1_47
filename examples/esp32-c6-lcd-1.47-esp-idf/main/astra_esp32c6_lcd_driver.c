@@ -28,16 +28,16 @@ enum {
   SPI_FREQ_HZ = 40 * 1000 * 1000,
   LCD_X_OFFSET = 34,
   LCD_Y_OFFSET = 0,
-  SCALE = 2,
+  FONT_SCALE = 2,
+  ASCII_DUMP_WIDTH = 86,
+  ASCII_DUMP_HEIGHT = 40,
 };
 
-static const int16_t ORIGIN_X = (ASTRA_ESP32C6_LCD_WIDTH - OLED_WIDTH) / 2;
-static const int16_t ORIGIN_Y = (ASTRA_ESP32C6_LCD_HEIGHT - OLED_HEIGHT * SCALE) / 2;
 static const uint16_t COLOR_BG = 0x0000;
 static const uint16_t COLOR_FG = 0xFFFF;
 
 static spi_device_handle_t lcd_spi;
-static uint8_t fb[OLED_HEIGHT][OLED_WIDTH / 8];
+static uint8_t fb[OLED_HEIGHT][(OLED_WIDTH + 7) / 8];
 static uint8_t draw_color = 1;
 static uint16_t line_buffer[ASTRA_ESP32C6_LCD_WIDTH];
 
@@ -141,8 +141,13 @@ static void draw_char(int16_t x, int16_t y, char ch)
   const uint8_t *glyph = font5x7[ch - 32];
   for (int8_t col = 0; col < 5; ++col) {
     for (int8_t row = 0; row < 7; ++row) {
-      if (glyph[col] & (1 << row)) fb_put(x + col, y + row, active_pixel());
-      else if (draw_color == 0) fb_put(x + col, y + row, false);
+      bool on = (glyph[col] & (1 << row)) != 0;
+      if (!on && draw_color != 0) continue;
+      for (int8_t sy = 0; sy < FONT_SCALE; ++sy) {
+        for (int8_t sx = 0; sx < FONT_SCALE; ++sx) {
+          fb_put(x + col * FONT_SCALE + sx, y + row * FONT_SCALE + sy, on ? active_pixel() : false);
+        }
+      }
     }
   }
 }
@@ -160,8 +165,8 @@ void astra_hal_delay(uint32_t ms)
 void astra_oled_set_font(void *font) { (void)font; }
 void astra_oled_set_font_mode(uint8_t mode) { (void)mode; }
 void astra_oled_set_font_direction(uint8_t direction) { (void)direction; }
-int16_t astra_oled_get_str_height(void) { return 8; }
-int16_t astra_oled_get_str_width(const char *str) { return str == NULL ? 0 : (int16_t)(strlen(str) * 6); }
+int16_t astra_oled_get_str_height(void) { return 8 * FONT_SCALE; }
+int16_t astra_oled_get_str_width(const char *str) { return str == NULL ? 0 : (int16_t)(strlen(str) * 6 * FONT_SCALE); }
 int16_t astra_oled_get_utf8_width(const char *str) { return astra_oled_get_str_width(str); }
 
 void astra_oled_set_draw_color(uint8_t color)
@@ -273,10 +278,10 @@ void astra_oled_draw_str(int16_t x, int16_t y, const char *str)
 {
   if (str == NULL) return;
   int16_t cursor = x;
-  int16_t baseline_y = y - 7;
+  int16_t baseline_y = y - 7 * FONT_SCALE;
   while (*str != '\0') {
     draw_char(cursor, baseline_y, *str++);
-    cursor += 6;
+    cursor += 6 * FONT_SCALE;
   }
 }
 
@@ -295,16 +300,8 @@ void astra_oled_send_buffer(void)
   for (int16_t y = 0; y < ASTRA_ESP32C6_LCD_HEIGHT; ++y) {
     for (int16_t x = 0; x < ASTRA_ESP32C6_LCD_WIDTH; ++x) line_buffer[x] = COLOR_BG;
 
-    bool in_y = y >= ORIGIN_Y && y < ORIGIN_Y + OLED_HEIGHT * SCALE;
-    if (in_y) {
-      int16_t logical_y = (y - ORIGIN_Y) / SCALE;
-      for (int16_t lx = 0; lx < OLED_WIDTH; ++lx) {
-        uint16_t color = fb_get(lx, logical_y) ? COLOR_FG : COLOR_BG;
-        for (int16_t sx = 0; sx < SCALE; ++sx) {
-          int16_t px = ORIGIN_X + lx * SCALE + sx;
-          if (px >= 0 && px < ASTRA_ESP32C6_LCD_WIDTH) line_buffer[px] = color;
-        }
-      }
+    for (int16_t x = 0; x < ASTRA_ESP32C6_LCD_WIDTH; ++x) {
+      line_buffer[x] = fb_get(x, y) ? COLOR_FG : COLOR_BG;
     }
 
     lcd_set_window(0, y, ASTRA_ESP32C6_LCD_WIDTH - 1, y);
@@ -323,10 +320,22 @@ void astra_oled_send_area_buffer(int16_t x, int16_t y, int16_t w, int16_t h)
 
 void astra_oled_dump_ascii(void)
 {
-  puts("ASTRA_SCREEN_BEGIN 64x32");
-  for (int16_t y = 0; y < OLED_HEIGHT; y += 2) {
-    for (int16_t x = 0; x < OLED_WIDTH; x += 2) {
-      bool on = fb_get(x, y) || fb_get(x + 1, y) || fb_get(x, y + 1) || fb_get(x + 1, y + 1);
+  puts("ASTRA_SCREEN_BEGIN 86x40");
+  for (int16_t row = 0; row < ASCII_DUMP_HEIGHT; ++row) {
+    int16_t y0 = row * OLED_HEIGHT / ASCII_DUMP_HEIGHT;
+    int16_t y1 = (row + 1) * OLED_HEIGHT / ASCII_DUMP_HEIGHT;
+    for (int16_t col = 0; col < ASCII_DUMP_WIDTH; ++col) {
+      int16_t x0 = col * OLED_WIDTH / ASCII_DUMP_WIDTH;
+      int16_t x1 = (col + 1) * OLED_WIDTH / ASCII_DUMP_WIDTH;
+      bool on = false;
+      for (int16_t y = y0; y < y1 && !on; ++y) {
+        for (int16_t x = x0; x < x1; ++x) {
+          if (fb_get(x, y)) {
+            on = true;
+            break;
+          }
+        }
+      }
       putchar(on ? '#' : '.');
     }
     putchar('\n');

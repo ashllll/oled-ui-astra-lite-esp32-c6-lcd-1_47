@@ -2,13 +2,13 @@
 
 #include <stdint.h>
 
-#define OLED_WIDTH 128
-#define OLED_HEIGHT 64
-
 #define ASTRA_ESP32C6_LCD_WIDTH 172
 #define ASTRA_ESP32C6_LCD_HEIGHT 320
 #define ASTRA_ESP32C6_LCD_BUTTON_BOOT 9
 #define ASTRA_ESP32C6_LCD_MAX_BACKLIGHT 40
+
+#define OLED_WIDTH ASTRA_ESP32C6_LCD_WIDTH
+#define OLED_HEIGHT ASTRA_ESP32C6_LCD_HEIGHT
 
 #define u8g2_font_my_chinese ((void *)0)
 

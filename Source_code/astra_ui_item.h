@@ -16,8 +16,13 @@ extern bool astra_exit_animation_finished;
 extern bool astra_refresh_list_value;
 
 /*** 信息栏 ***/
+#ifdef ASTRA_UI_ESP32C6_LCD_147
+#define INFO_BAR_HEIGHT 24
+#define INFO_BAR_OFFSET 14
+#else
 #define INFO_BAR_HEIGHT 15
 #define INFO_BAR_OFFSET 10
+#endif
 
 typedef struct astra_info_bar_t
 {
@@ -35,8 +40,13 @@ extern void astra_push_info_bar(char *_content, const uint16_t _span);
 /*** 信息栏 ***/
 
 /*** 弹窗 ***/
+#ifdef ASTRA_UI_ESP32C6_LCD_147
+#define POP_UP_HEIGHT 32
+#define POP_UP_OFFSET 12
+#else
 #define POP_UP_HEIGHT 20
 #define POP_UP_OFFSET 8
+#endif
 
 typedef struct astra_pop_up_t
 {
@@ -56,6 +66,16 @@ extern void astra_push_pop_up(char *_content, const uint16_t _span);
 /*** 列表项 ***/
 #define MAX_LIST_CHILD_NUM 10
 #define MAX_LIST_LAYER 10
+#ifdef ASTRA_UI_ESP32C6_LCD_147
+#define SCREEN_HEIGHT OLED_HEIGHT
+#define SCREEN_WIDTH OLED_WIDTH
+#define LIST_ITEM_SPACING 52
+#define LIST_ITEM_OFFSET 12
+#define LIST_ITEM_LEFT_MARGIN 10
+#define LIST_ITEM_RIGHT_MARGIN 18
+#define LIST_INFO_BAR_HEIGHT 28
+#define LIST_FONT_TOP_MARGIN 38
+#else
 #define SCREEN_HEIGHT 64
 #define SCREEN_WIDTH 128
 #define LIST_ITEM_SPACING 15
@@ -64,6 +84,7 @@ extern void astra_push_pop_up(char *_content, const uint16_t _span);
 #define LIST_ITEM_RIGHT_MARGIN 20
 #define LIST_INFO_BAR_HEIGHT 3
 #define LIST_FONT_TOP_MARGIN 4
+#endif
 
 typedef enum
 {
